@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>OnboardAI — Client Onboarding Assistant</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --white: #ffffff;
+      --off: #f7f5f0;
+      --paper: #faf9f6;
+      --ink: #1a1814;
+      --ink2: #2e2b26;
+      --muted: #8a8070;
+      --line: #e8e4dc;
+      --line2: #d4cfc5;
+      --green: #1a6b45;
+      --green-light: #e8f5ee;
+      --amber: #b85c00;
+      --amber-light: #fff3e6;
+      --red: #c0392b;
+      --red-light: #fdecea;
+      --blue: #1a4a8a;
+      --blue-light: #e8f0fa;
+      --serif: 'Instrument Serif', Georgia, serif;
+      --sans: 'Instrument Sans', system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 15px; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      padding: 0 2rem;
+      height: 56px;
+      border-bottom: 1px solid var(--line);
+      background: var(--white);
+      flex-shrink: 0;
+      gap: 1rem;
+    }
+
+    .logo {
+      font-family: var(--serif);
+      font-size: 1.3rem;
+      color: var(--ink);
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .logo-dot {
+      width: 8px; height: 8px;
+      background: var(--green);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.6; transform: scale(0.8); }
+    }
+
+    .logo-sub {
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 400;
+      letter-spacing: 0.5px;
+    }
+
+    .topbar-right {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+    }
+
+    .api-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--line2);
+    }
+
+    .status-dot.ok { background: var(--green); }
+    .status-dot.error { background: var(--red); }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 220px;
+      border-right: 1px solid var(--line);
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      padding: 1.2rem 0;
+    }
+
+    .nav-section {
+      padding: 0 0.8rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .nav-label {
+      font-size: 0.65rem;
+      font-weight: 600;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 0.4rem 0.6rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 0.6rem 0.8rem;
+      border: none;
+      background: none;
+      cursor: pointer;
+      border-radius: 6px;
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      color: var(--ink2);
+      text-align: left;
+      transition: all 0.15s;
+    }
+
+    .nav-btn:hover { background: var(--off); }
+    .nav-btn.active { background: var(--ink); color: var(--white); }
+    .nav-btn.active .nav-icon { filter: invert(1); }
+
+    .nav-icon { font-size: 1rem; width: 20px; text-align: center; }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding: 1rem 1.6rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .sidebar-footer p {
+      font-size: 0.7rem;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    /* ── MAIN CONTENT ── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel { display: none; flex: 1; flex-direction: column; overflow: hidden; }
+    .panel.active { display: flex; }
+
+    /* ── CHAT PANEL ── */
+    .chat-header {
+      padding: 1.2rem 2rem;
+      border-bottom: 1px solid var(--line);
+      background: var(--white);
+      flex-shrink: 0;
+    }
+
+    .chat-header h2 {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--ink);
+    }
+
+    .chat-header p { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* Document badge */
+    .doc-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 5px 10px;
+      background: var(--green-light);
+      border: 1px solid #b8dfc8;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      color: var(--green);
+      width: fit-content;
+    }
+
+    .doc-badge.show { display: flex; }
+
+    .messages {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 2rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .msg {
+      display: flex;
+      gap: 12px;
+      animation: msgIn 0.25s ease forwards;
+    }
+
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg.user { flex-direction: row-reverse; }
+
+    .msg-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.8rem;
+      flex-shrink: 0;
+      font-weight: 600;
+    }
+
+    .msg.assistant .msg-avatar { background: var(--ink); color: var(--white); }
+    .msg.user .msg-avatar { background: var(--green); color: var(--white); font-size: 0.72rem; }
+
+    .msg-bubble {
+      max-width: 70%;
+      padding: 0.85rem 1.1rem;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      line-height: 1.65;
+    }
+
+    .msg.assistant .msg-bubble {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-top-left-radius: 4px;
+    }
+
+    .msg.user .msg-bubble {
+      background: var(--ink);
+      color: var(--white);
+      border-top-right-radius: 4px;
+    }
+
+    /* Markdown-like styling in bubbles */
+    .msg-bubble strong { font-weight: 600; }
+    .msg-bubble em { font-style: italic; }
+    .msg-bubble code {
+      background: var(--off);
+      padding: 1px 5px;
+      border-radius: 3px;
+      font-size: 0.8rem;
+      font-family: monospace;
+    }
+
+    .msg.user .msg-bubble code { background: rgba(255,255,255,0.15); }
+
+    /* Typing indicator */
+    .typing-indicator .msg-bubble {
+      padding: 0.85rem 1.2rem;
+    }
+
+    .typing-dots {
+      display: flex; gap: 4px; align-items: center;
+    }
+
+    .typing-dots span {
+      width: 6px; height: 6px;
+      background: var(--muted);
+      border-radius: 50%;
+      animation: bounce 1.2s infinite;
+    }
+
+    .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+    @keyframes bounce {
+      0%, 80%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-6px); }
+    }
+
+    /* Chat input */
+    .chat-input-area {
+      padding: 1rem 2rem 1.2rem;
+      border-top: 1px solid var(--line);
+      background: var(--white);
+      flex-shrink: 0;
+    }
+
+    .chat-tools {
+      display: flex; gap: 0.6rem; margin-bottom: 0.7rem;
+    }
+
+    .tool-btn {
+      display: flex; align-items: center; gap: 5px;
+      padding: 4px 10px;
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      background: none;
+      font-family: var(--sans);
+      font-size: 0.72rem;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .tool-btn:hover { border-color: var(--ink); color: var(--ink); }
+
+    .input-row {
+      display: flex; gap: 0.7rem; align-items: flex-end;
+    }
+
+    textarea {
+      flex: 1;
+      background: var(--off);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.75rem 1rem;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      color: var(--ink);
+      resize: none;
+      outline: none;
+      min-height: 44px;
+      max-height: 120px;
+      line-height: 1.5;
+      transition: border-color 0.15s;
+    }
+
+    textarea:focus { border-color: var(--ink2); }
+    textarea::placeholder { color: var(--muted); }
+
+    .send-btn {
+      width: 44px; height: 44px;
+      border-radius: 10px;
+      background: var(--ink);
+      border: none;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--white);
+      font-size: 1rem;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+
+    .send-btn:hover { background: var(--green); }
+    .send-btn:disabled { background: var(--line2); cursor: not-allowed; }
+
+    /* ── SCROLLABLE PANELS ── */
+    .scroll-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 2rem;
+    }
+
+    .panel-title {
+      font-family: var(--serif);
+      font-size: 1.6rem;
+      font-weight: 400;
+      margin-bottom: 0.4rem;
+    }
+
+    .panel-sub {
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-bottom: 2rem;
+    }
+
+    /* ── DOCUMENT PANEL ── */
+    .upload-card {
+      border: 2px dashed var(--line2);
+      border-radius: 12px;
+      padding: 3rem;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-bottom: 1.5rem;
+    }
+
+    .upload-card:hover, .upload-card.drag { border-color: var(--ink); background: var(--off); }
+    .upload-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+    .upload-card h3 { font-size: 1rem; font-weight: 500; margin-bottom: 0.4rem; }
+    .upload-card p { font-size: 0.78rem; color: var(--muted); }
+
+    #doc-file-input { display: none; }
+
+    .doc-result {
+      display: none;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .doc-result.show { display: block; }
+
+    .doc-result-header {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 1rem;
+    }
+
+    .doc-filename {
+      font-weight: 600; font-size: 0.9rem;
+    }
+
+    .doc-chars {
+      font-size: 0.72rem; color: var(--muted);
+      margin-left: auto;
+    }
+
+    .doc-summary {
+      font-size: 0.83rem;
+      line-height: 1.7;
+      color: var(--ink2);
+      padding: 1rem;
+      background: var(--green-light);
+      border-radius: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--white);
+      border: none;
+      padding: 0.7rem 1.4rem;
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-primary:hover { background: var(--green); }
+    .btn-primary:disabled { background: var(--line2); cursor: not-allowed; }
+
+    .btn-outline {
+      background: none;
+      color: var(--ink);
+      border: 1px solid var(--line2);
+      padding: 0.7rem 1.4rem;
+      border-radius: 8px;
+      font-family: var(--sans);
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-outline:hover { border-color: var(--ink); }
+
+    /* ── REPORT PANEL ── */
+    .report-form {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1rem;
+    }
+
+    .form-group { display: flex; flex-direction: column; gap: 5px; }
+    .form-group.full { grid-column: 1 / -1; }
+
+    label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    input[type="text"] {
+      background: var(--off);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.6rem 0.8rem;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      color: var(--ink);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    input[type="text"]:focus { border-color: var(--ink2); }
+
+    .form-textarea {
+      background: var(--off);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 0.6rem 0.8rem;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      color: var(--ink);
+      outline: none;
+      resize: vertical;
+      min-height: 80px;
+      line-height: 1.5;
+      transition: border-color 0.15s;
+    }
+
+    .form-textarea:focus { border-color: var(--ink2); }
+
+    .report-output {
+      display: none;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 2rem;
+    }
+
+    .report-output.show { display: block; }
+
+    .report-content {
+      font-size: 0.85rem;
+      line-height: 1.8;
+      color: var(--ink2);
+    }
+
+    /* Rendered markdown in report */
+    .report-content h1, .report-content h2 {
+      font-family: var(--serif);
+      font-weight: 400;
+      color: var(--ink);
+      margin: 1.2rem 0 0.4rem;
+    }
+
+    .report-content h1 { font-size: 1.3rem; }
+    .report-content h2 { font-size: 1.05rem; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+    .report-content h3 { font-size: 0.9rem; font-weight: 600; margin: 0.8rem 0 0.2rem; }
+    .report-content ul, .report-content ol { padding-left: 1.4rem; margin: 0.4rem 0; }
+    .report-content li { margin-bottom: 0.2rem; }
+    .report-content strong { font-weight: 600; color: var(--ink); }
+    .report-content p { margin-bottom: 0.6rem; }
+
+    .report-actions {
+      display: flex; gap: 0.7rem; margin-top: 1.5rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--line);
+    }
+
+    /* ── AUTOMATION PANEL ── */
+    .auto-form {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .auto-textarea {
+      width: 100%;
+      background: var(--off);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0.8rem 1rem;
+      font-family: var(--sans);
+      font-size: 0.85rem;
+      color: var(--ink);
+      outline: none;
+      resize: none;
+      height: 120px;
+      line-height: 1.6;
+      margin: 0.5rem 0 1rem;
+      transition: border-color 0.15s;
+    }
+
+    .auto-textarea:focus { border-color: var(--ink2); }
+
+    .ideas-grid {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .idea-card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1.2rem 1.4rem;
+      animation: msgIn 0.3s ease forwards;
+      transition: box-shadow 0.2s;
+    }
+
+    .idea-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.06); }
+
+    .idea-header {
+      display: flex; align-items: flex-start;
+      justify-content: space-between; gap: 1rem;
+      margin-bottom: 0.8rem;
+    }
+
+    .idea-title {
+      font-weight: 600; font-size: 0.9rem; color: var(--ink);
+    }
+
+    .idea-badges { display: flex; gap: 0.4rem; flex-shrink: 0; }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-high-impact { background: var(--green-light); color: var(--green); }
+    .badge-med-impact { background: var(--amber-light); color: var(--amber); }
+    .badge-low-impact { background: var(--off); color: var(--muted); }
+    .badge-low-effort { background: var(--blue-light); color: var(--blue); }
+    .badge-med-effort { background: var(--amber-light); color: var(--amber); }
+    .badge-high-effort { background: var(--red-light); color: var(--red); }
+
+    .idea-problem {
+      font-size: 0.8rem; color: var(--muted); margin-bottom: 0.5rem;
+    }
+
+    .idea-solution {
+      font-size: 0.83rem; color: var(--ink2); line-height: 1.6; margin-bottom: 0.8rem;
+    }
+
+    .idea-footer {
+      display: flex; align-items: center; gap: 1rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .idea-tools {
+      display: flex; gap: 0.3rem; flex-wrap: wrap; flex: 1;
+    }
+
+    .tool-tag {
+      padding: 2px 8px;
+      background: var(--off);
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      font-size: 0.7rem;
+      color: var(--ink2);
+    }
+
+    .idea-time {
+      font-size: 0.72rem; color: var(--green);
+      font-weight: 600; white-space: nowrap;
+    }
+
+    /* ── LOADING ── */
+    .loading-bar {
+      height: 2px;
+      background: linear-gradient(90deg, var(--green), var(--ink), var(--green));
+      background-size: 200% 100%;
+      animation: shimmer 1.5s infinite;
+      display: none;
+    }
+
+    .loading-bar.show { display: block; }
+
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 3rem;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    .empty-state .empty-icon { font-size: 2rem; margin-bottom: 0.8rem; }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo">
+    <div class="logo-dot"></div>
+    OnboardAI
+    <span class="logo-sub">/ Client Onboarding Assistant</span>
+  </div>
+  <div class="topbar-right">
+    <div class="api-status">
+      <div class="status-dot" id="api-dot"></div>
+      <span id="api-label">Checking API...</span>
+    </div>
+  </div>
+</div>
+
+<div class="loading-bar" id="loading-bar"></div>
+
+<!-- LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="nav-section">
+      <div class="nav-label">Assistant</div>
+      <button class="nav-btn active" onclick="switchPanel('chat', this)">
+        <span class="nav-icon">💬</span> Chat
+      </button>
+      <button class="nav-btn" onclick="switchPanel('docs', this)">
+        <span class="nav-icon">📄</span> Documents
+      </button>
+    </div>
+    <div class="nav-section" style="margin-top:0.5rem">
+      <div class="nav-label">Tools</div>
+      <button class="nav-btn" onclick="switchPanel('report', this)">
+        <span class="nav-icon">📋</span> Generate Report
+      </button>
+      <button class="nav-btn" onclick="switchPanel('automation', this)">
+        <span class="nav-icon">⚡</span> Automation Ideas
+      </button>
+    </div>
+    <div class="sidebar-footer">
+      <p>Powered by Claude Sonnet · Built by Andres Vargas · ICMS 2026</p>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- ── CHAT PANEL ── -->
+    <div id="panel-chat" class="panel active">
+      <div class="chat-header">
+        <h2>Client Onboarding Chat</h2>
+        <p>Ask anything about onboarding, tools, processes, or automation.</p>
+        <div class="doc-badge" id="doc-badge">
+          📄 <span id="doc-badge-name">Document loaded</span>
+          <span style="cursor:pointer;margin-left:4px;" onclick="clearDoc()">✕</span>
+        </div>
+      </div>
+
+      <div class="messages" id="messages">
+        <div class="msg assistant">
+          <div class="msg-avatar">AI</div>
+          <div class="msg-bubble">
+            <strong>Hi! I'm OnboardAI</strong> — your client onboarding assistant powered by Claude.<br><br>
+            I can help you:<br>
+            • Answer questions about tools and onboarding processes<br>
+            • Analyse documents you upload<br>
+            • Generate structured onboarding reports<br>
+            • Suggest automation opportunities for your business<br><br>
+            To get started — tell me about your business and what you're hoping to achieve with AI automation.
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-area">
+        <div class="chat-tools">
+          <button class="tool-btn" onclick="document.getElementById('doc-file-input').click()">
+            📎 Attach document
+          </button>
+          <button class="tool-btn" onclick="switchPanel('report', document.querySelector('.nav-btn:nth-child(3)'))">
+            📋 Generate report
+          </button>
+          <button class="tool-btn" onclick="clearChat()">
+            ↺ Clear chat
+          </button>
+        </div>
+        <div class="input-row">
+          <textarea id="chat-input" placeholder="Ask about onboarding, tools, processes..." rows="1"
+            onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+          <button class="send-btn" id="send-btn" onclick="sendMessage()">↑</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── DOCUMENTS PANEL ── -->
+    <div id="panel-docs" class="panel">
+      <div class="scroll-panel">
+        <h2 class="panel-title">Document Analysis</h2>
+        <p class="panel-sub">Upload a document and ask Claude questions about it in the chat.</p>
+
+        <div class="upload-card" id="doc-drop"
+          onclick="document.getElementById('doc-file-input').click()"
+          ondragover="event.preventDefault();this.classList.add('drag')"
+          ondragleave="this.classList.remove('drag')"
+          ondrop="handleDocDrop(event)">
+          <div class="upload-icon">📁</div>
+          <h3>Click to upload or drag & drop</h3>
+          <p>Supported: .txt, .md, .csv, .json — max 20,000 characters</p>
+        </div>
+
+        <input type="file" id="doc-file-input" accept=".txt,.md,.csv,.json" onchange="uploadDoc(this.files[0])"/>
+
+        <div class="doc-result" id="doc-result">
+          <div class="doc-result-header">
+            <span>📄</span>
+            <span class="doc-filename" id="doc-filename">—</span>
+            <span class="doc-chars" id="doc-chars">—</span>
+          </div>
+          <div class="doc-summary" id="doc-summary">—</div>
+          <div style="display:flex;gap:0.7rem;">
+            <button class="btn-primary" onclick="switchPanel('chat', document.querySelector('.nav-btn'))">
+              💬 Ask questions about this document
+            </button>
+            <button class="btn-outline" onclick="clearDoc()">Remove document</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── REPORT PANEL ── -->
+    <div id="panel-report" class="panel">
+      <div class="scroll-panel">
+        <h2 class="panel-title">Onboarding Report</h2>
+        <p class="panel-sub">Fill in the client details and Claude will generate a structured onboarding report.</p>
+
+        <div class="report-form">
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Business Name</label>
+              <input type="text" id="r-name" placeholder="e.g. Acme Pty Ltd"/>
+            </div>
+            <div class="form-group">
+              <label>Industry</label>
+              <input type="text" id="r-industry" placeholder="e.g. Professional Services"/>
+            </div>
+            <div class="form-group">
+              <label>Team Size</label>
+              <input type="text" id="r-team" placeholder="e.g. 5–10 people"/>
+            </div>
+            <div class="form-group">
+              <label>Current Tools</label>
+              <input type="text" id="r-tools" placeholder="e.g. Excel, Gmail, WhatsApp"/>
+            </div>
+            <div class="form-group full">
+              <label>Pain Points</label>
+              <textarea class="form-textarea" id="r-pain" placeholder="What's slowing them down? What's manual and repetitive?"></textarea>
+            </div>
+            <div class="form-group full">
+              <label>Goals</label>
+              <textarea class="form-textarea" id="r-goals" placeholder="What do they want to achieve with AI automation?"></textarea>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="generateReport()">Generate Report →</button>
+        </div>
+
+        <div class="report-output" id="report-output">
+          <div class="report-content" id="report-content"></div>
+          <div class="report-actions">
+            <button class="btn-primary" onclick="copyReport()">Copy report</button>
+            <button class="btn-outline" onclick="document.getElementById('report-output').classList.remove('show')">Clear</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── AUTOMATION PANEL ── -->
+    <div id="panel-automation" class="panel">
+      <div class="scroll-panel">
+        <h2 class="panel-title">Automation Ideas</h2>
+        <p class="panel-sub">Describe a business and Claude will identify the top 5 automation opportunities.</p>
+
+        <div class="auto-form">
+          <label style="font-size:0.72rem;font-weight:600;letter-spacing:0.5px;color:var(--muted);text-transform:uppercase;">
+            Describe the business
+          </label>
+          <textarea class="auto-textarea" id="auto-desc"
+            placeholder="e.g. We're a 10-person marine hire company in Sydney. We take bookings over the phone, track boats manually on a spreadsheet, and roster staff via WhatsApp messages. Invoices are created manually after each booking..."></textarea>
+          <button class="btn-primary" onclick="getAutomationIdeas()">Find Automation Opportunities →</button>
+        </div>
+
+        <div class="ideas-grid" id="ideas-grid">
+          <div class="empty-state">
+            <div class="empty-icon">⚡</div>
+            <p>Describe a business above to get AI-powered automation recommendations.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+  // ── STATE ──
+  let conversationHistory = [];
+  let documentText = "";
+  let documentName = "";
+
+  // ── INIT ──
+  window.addEventListener('load', () => {
+    checkApiStatus();
+  });
+
+  async function checkApiStatus() {
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: [{ role: 'user', content: 'ping' }] })
+      });
+      const data = await res.json();
+      if (data.error && data.error.includes('API key')) {
+        setStatus(false, 'API key not set');
+      } else {
+        setStatus(true, 'Claude connected');
+      }
+    } catch(e) {
+      setStatus(false, 'Connection error');
+    }
+  }
+
+  function setStatus(ok, label) {
+    document.getElementById('api-dot').className = 'status-dot ' + (ok ? 'ok' : 'error');
+    document.getElementById('api-label').textContent = label;
+  }
+
+  // ── NAVIGATION ──
+  function switchPanel(name, btn) {
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+    if (btn) btn.classList.add('active');
+  }
+
+  // ── CHAT ──
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  async function sendMessage() {
+    const input = document.getElementById('chat-input');
+    const text = input.value.trim();
+    if (!text) return;
+
+    input.value = '';
+    input.style.height = 'auto';
+    document.getElementById('send-btn').disabled = true;
+
+    appendMessage('user', text);
+    conversationHistory.push({ role: 'user', content: text });
+
+    const typingId = showTyping();
+    setLoading(true);
+
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          messages: conversationHistory,
+          document_text: documentText
+        })
+      });
+      const data = await res.json();
+      removeTyping(typingId);
+
+      if (data.error) {
+        appendMessage('assistant', '⚠️ ' + data.error);
+      } else {
+        appendMessage('assistant', data.reply);
+        conversationHistory.push({ role: 'assistant', content: data.reply });
+      }
+    } catch(e) {
+      removeTyping(typingId);
+      appendMessage('assistant', '⚠️ Connection error. Is the server running?');
+    } finally {
+      setLoading(false);
+      document.getElementById('send-btn').disabled = false;
+    }
+  }
+
+  function appendMessage(role, text) {
+    const messages = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'msg ' + role;
+
+    const avatar = document.createElement('div');
+    avatar.className = 'msg-avatar';
+    avatar.textContent = role === 'assistant' ? 'AI' : 'AV';
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+    bubble.innerHTML = renderMarkdown(text);
+
+    div.appendChild(avatar);
+    div.appendChild(bubble);
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+  }
+
+  function showTyping() {
+    const id = 'typing-' + Date.now();
+    const messages = document.getElementById('messages');
+    const div = document.createElement('div');
+    div.className = 'msg assistant typing-indicator';
+    div.id = id;
+    div.innerHTML = `
+      <div class="msg-avatar">AI</div>
+      <div class="msg-bubble">
+        <div class="typing-dots">
+          <span></span><span></span><span></span>
+        </div>
+      </div>`;
+    messages.appendChild(div);
+    messages.scrollTop = messages.scrollHeight;
+    return id;
+  }
+
+  function removeTyping(id) {
+    const el = document.getElementById(id);
+    if (el) el.remove();
+  }
+
+  function clearChat() {
+    conversationHistory = [];
+    const messages = document.getElementById('messages');
+    messages.innerHTML = `
+      <div class="msg assistant">
+        <div class="msg-avatar">AI</div>
+        <div class="msg-bubble">Chat cleared. How can I help you?</div>
+      </div>`;
+  }
+
+  // ── DOCUMENT UPLOAD ──
+  function handleDocDrop(e) {
+    e.preventDefault();
+    document.getElementById('doc-drop').classList.remove('drag');
+    const file = e.dataTransfer.files[0];
+    if (file) uploadDoc(file);
+  }
+
+  async function uploadDoc(file) {
+    if (!file) return;
+    setLoading(true);
+    const form = new FormData();
+    form.append('file', file);
+
+    try {
+      const res = await fetch('/api/upload-doc', { method: 'POST', body: form });
+      const data = await res.json();
+
+      if (data.error) { alert(data.error); return; }
+
+      documentText = data.text;
+      documentName = data.filename;
+
+      // Show result
+      document.getElementById('doc-filename').textContent = data.filename;
+      document.getElementById('doc-chars').textContent = data.chars.toLocaleString() + ' chars';
+      document.getElementById('doc-summary').textContent = data.summary;
+      document.getElementById('doc-result').classList.add('show');
+
+      // Show badge in chat
+      document.getElementById('doc-badge-name').textContent = data.filename;
+      document.getElementById('doc-badge').classList.add('show');
+
+      // Add system message to chat
+      appendMessage('assistant', `📄 I've read **${data.filename}**. ${data.summary}\n\nFeel free to ask me anything about it!`);
+
+    } catch(e) {
+      alert('Upload failed: ' + e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function clearDoc() {
+    documentText = "";
+    documentName = "";
+    document.getElementById('doc-badge').classList.remove('show');
+    document.getElementById('doc-result').classList.remove('show');
+    document.getElementById('doc-file-input').value = '';
+  }
+
+  // ── REPORT ──
+  async function generateReport() {
+    setLoading(true);
+    const payload = {
+      business_name: document.getElementById('r-name').value || 'the client',
+      industry: document.getElementById('r-industry').value,
+      team_size: document.getElementById('r-team').value,
+      current_tools: document.getElementById('r-tools').value,
+      pain_points: document.getElementById('r-pain').value,
+      goals: document.getElementById('r-goals').value,
+      conversation: conversationHistory
+    };
+
+    try {
+      const res = await fetch('/api/generate-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.error) { alert(data.error); return; }
+
+      document.getElementById('report-content').innerHTML = renderMarkdown(data.report);
+      document.getElementById('report-output').classList.add('show');
+      document.getElementById('report-output').scrollIntoView({ behavior: 'smooth' });
+    } catch(e) {
+      alert('Error: ' + e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function copyReport() {
+    const text = document.getElementById('report-content').innerText;
+    navigator.clipboard.writeText(text);
+    const btn = event.target;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = 'Copy report', 2000);
+  }
+
+  // ── AUTOMATION IDEAS ──
+  async function getAutomationIdeas() {
+    const desc = document.getElementById('auto-desc').value.trim();
+    if (!desc) { alert('Please describe the business first.'); return; }
+
+    setLoading(true);
+    document.getElementById('ideas-grid').innerHTML = '<div class="empty-state"><div class="empty-icon">⚡</div><p>Analysing business processes...</p></div>';
+
+    try {
+      const res = await fetch('/api/automation-ideas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ description: desc })
+      });
+      const data = await res.json();
+      if (data.error) { alert(data.error); return; }
+      renderIdeas(data.ideas);
+    } catch(e) {
+      alert('Error: ' + e.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function renderIdeas(ideas) {
+    const grid = document.getElementById('ideas-grid');
+    grid.innerHTML = ideas.map((idea, i) => {
+      const impactClass = { high: 'high-impact', medium: 'med-impact', low: 'low-impact' }[idea.impact] || 'low-impact';
+      const effortClass = { low: 'low-effort', medium: 'med-effort', high: 'high-effort' }[idea.effort] || 'med-effort';
+      const tools = (idea.tools || []).map(t => `<span class="tool-tag">${t}</span>`).join('');
+      return `
+        <div class="idea-card" style="animation-delay:${i*0.08}s">
+          <div class="idea-header">
+            <div class="idea-title">${idea.title}</div>
+            <div class="idea-badges">
+              <span class="badge badge-${impactClass}">${idea.impact} impact</span>
+              <span class="badge badge-${effortClass}">${idea.effort} effort</span>
+            </div>
+          </div>
+          <div class="idea-problem">❌ Problem: ${idea.problem}</div>
+          <div class="idea-solution">✅ ${idea.solution}</div>
+          <div class="idea-footer">
+            <div class="idea-tools">${tools}</div>
+            <div class="idea-time">⏱ ${idea.time_saved}</div>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  // ── HELPERS ──
+  function setLoading(v) {
+    document.getElementById('loading-bar').classList.toggle('show', v);
+  }
+
+  function renderMarkdown(text) {
+    return text
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/`(.+?)`/g, '<code>$1</code>')
+      .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+      .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+      .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+      .replace(/^• (.+)$/gm, '<li>$1</li>')
+      .replace(/^- (.+)$/gm, '<li>$1</li>')
+      .replace(/^\d+\. (.+)$/gm, '<li>$1</li>')
+      .replace(/\n\n/g, '</p><p>')
+      .replace(/\n/g, '<br>');
+  }
+</script>
+</body>
+</html>
